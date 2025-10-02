@@ -26,18 +26,18 @@ from sklearn.tree import DecisionTreeClassifier
 from sklearn.ensemble import RandomForestClassifier
 
 # Configuração global de estilo dos gráficos
-sns.set_theme(style="whitegrid", palette="deep")
+sns.set_theme(style="whitegrid", palette="deep")  # Visual padrão para todos os gráficos
 
 
 # -------------------------------
 # 1) Baixar e carregar dataset
 # -------------------------------
-path = kagglehub.dataset_download("mohankrishnathalla/diabetes-health-indicators-dataset")
+path = kagglehub.dataset_download("mohankrishnathalla/diabetes-health-indicators-dataset")  # Download automático
 file = os.path.join(path, "diabetes_dataset.csv")
 
-df = pd.read_csv(file)
+df = pd.read_csv(file)  # Carrega a base completa
 print("Shape original:", df.shape)
-duplicate_rows = df.duplicated().sum()
+duplicate_rows = df.duplicated().sum()  # Verifica duplicatas explícitas
 if duplicate_rows:
     print(f"Linhas duplicadas removidas: {duplicate_rows}")
     df = df.drop_duplicates()
@@ -51,15 +51,15 @@ print("\nValores ausentes por coluna:\n", missing_summary[missing_summary > 0])
 # -------------------------------
 # 2) Definir features e alvo
 # -------------------------------
-TARGET = "diagnosed_diabetes"  # no dataset diabetes_dataset.csv a coluna alvo é diagnosed_diabetes
-X = df.drop(columns=[TARGET])
-y = df[TARGET].astype(int)
+TARGET = "diagnosed_diabetes"  # Coluna alvo da competição
+X = df.drop(columns=[TARGET])  # Features principais
+y = df[TARGET].astype(int)  # Classe binária como inteiro
 
 # -------------------------------
 # 3) Pré-processamento
 # -------------------------------
-numeric_features = X.select_dtypes(include=["number"]).columns.tolist()
-categorical_features = X.select_dtypes(include=["object", "category", "bool"]).columns.tolist()
+numeric_features = X.select_dtypes(include=["number"]).columns.tolist()  # Colunas contínuas
+categorical_features = X.select_dtypes(include=["object", "category", "bool"]).columns.tolist()  # Colunas categóricas
 
 numeric_transformer = Pipeline(steps=[
     ("imputer", SimpleImputer(strategy="mean")),
@@ -80,6 +80,7 @@ preprocessor = ColumnTransformer(
 
 
 def generate_exploratory_plots(dataframe: pd.DataFrame, numeric_cols: list[str]) -> None:
+    """Gera gráficos básicos para entender a distribuição das variáveis."""
     OUTPUT_DIR.mkdir(exist_ok=True)
 
     # Distribuição da variável alvo
@@ -147,6 +148,7 @@ generate_exploratory_plots(df, numeric_features)
 # 5) Função auxiliar
 # -------------------------------
 def evaluate_pipeline(pipeline, name: str):
+    """Calcula métricas, salva matriz de confusão e relatório em disco."""
     y_pred = pipeline.predict(X_test)
 
     acc = accuracy_score(y_test, y_pred)
@@ -177,6 +179,7 @@ def evaluate_pipeline(pipeline, name: str):
 
 
 def build_and_search(model, param_grid, name: str):
+    """Configura o pipeline completo e realiza GridSearch para achar o melhor modelo."""
     pipeline = Pipeline(steps=[("pre", preprocessor), ("model", model)])
     search = GridSearchCV(
         pipeline,
@@ -192,6 +195,7 @@ def build_and_search(model, param_grid, name: str):
 
 
 def plot_feature_importances(pipeline: Pipeline, name: str, top_n: int = 15) -> None:
+    """Plota as variáveis mais relevantes para modelos baseados em árvore."""
     model = pipeline.named_steps.get("model")
     preprocessor_step = pipeline.named_steps.get("pre")
 
@@ -225,6 +229,7 @@ def plot_feature_importances(pipeline: Pipeline, name: str, top_n: int = 15) -> 
 
 
 def plot_model_performance(results_df: pd.DataFrame) -> None:
+    """Compara visualmente as métricas dos modelos treinados."""
     metric_cols = ["Accuracy", "Precision", "Recall", "F1"]
     melted = results_df.melt(
         id_vars="Modelo", value_vars=metric_cols, var_name="Métrica", value_name="Valor"
